@@ -53,45 +53,44 @@ function animateCount(el: HTMLElement) {
   requestAnimationFrame(frame);
 }
 
-// --- Testimonial carousel: auto-revolving, pauses while held. One mechanism, same on every platform, driven
-// entirely by a CSS transform — deliberately NOT a scroll container (see .tcarousel in layout.css). This
-// component has a long history of real-device-only bugs (stuck dead space, invisible content, non-smooth
-// dragging), and every one of them traced back to some form of native scrolling on iOS — rubber-band overscroll
-// fighting a JS-driven position, a CSS mask combined with touch-momentum compositing, a scroll container
-// mismeasuring its own bounds. A transform never scrolls at all, so none of that can happen; this is also the
-// one version of this carousel that was never reported broken, across every other attempt. Deliberately simple
-// on purpose this time: just auto-advance + pause/resume, no drag-to-navigate (which is what introduced the
-// wrap-math and axis-detection bugs in earlier attempts) — arrow keys cover manual navigation instead, which
-// also means prefers-reduced-motion (autoplay off) still leaves a way to see every card. ---
+// --- Testimonial carousel: one card visible at a time, auto-rotating, pauses while held, plus explicit prev/
+// next buttons. Every card already sits in the SAME grid cell (see .tcarousel-track in layout.css) — this just
+// toggles which one has the .is-current class. There is no sliding track, no transform, no scroll container, no
+// duplicated content anywhere: nothing in this design can be measured wider than its own box, which is what
+// every earlier version of this carousel eventually tripped over on some real device or other. ---
 document.querySelectorAll<HTMLElement>('[data-marquee]').forEach((el) => {
   const track = el.querySelector<HTMLElement>('.tcarousel-track');
-  if (!track) return;
+  const cards = track ? [...track.querySelectorAll<HTMLElement>('.tcard')] : [];
+  if (!track || cards.length === 0) return;
 
-  const SPEED = 36; // px/s
-  let paused = false; // hover (gated to hover-capable devices below) / focus / finger-down
-  let last = performance.now();
-  let pos = 0;
+  const INTERVAL_MS = 4500;
+  let current = cards.findIndex((c) => c.classList.contains('is-current'));
+  if (current < 0) current = 0;
+  let paused = false;
+  let timer: ReturnType<typeof setInterval> | undefined;
 
-  // Content is rendered 2x in the markup (index.astro) so the loop wraps with no visible seam.
-  const loopWidth = () => track.scrollWidth / 2;
-  const wrap = (p: number, lw: number) => { const r = p % lw; return r < 0 ? r + lw : r; };
-  const render = () => { track.style.transform = `translateX(${-pos}px)`; };
-
-  function tick(now: number) {
-    // Clamped so a long background/throttled gap (tab switched away, phone locked) resumes smoothly from
-    // wherever it visually was instead of jumping far ahead to "catch up" for time nobody was watching.
-    const dt = Math.min(now - last, 100);
-    last = now;
-    if (!paused && !reduceMotion()) {
-      const lw = loopWidth();
-      // track.scrollWidth can still read as 0 on the very first frame or two, before layout has fully settled —
-      // lw would be 0, and pos % 0 is NaN, which never recovers on its own once it poisons pos, since NaN
-      // propagates through every later frame's arithmetic forever. Skip the write until lw is usable.
-      if (lw > 0) { pos = wrap(pos + (SPEED * dt) / 1000, lw); render(); }
-    }
-    requestAnimationFrame(tick);
+  function render() {
+    cards.forEach((c, i) => {
+      const isCurrent = i === current;
+      c.classList.toggle('is-current', isCurrent);
+      c.setAttribute('aria-hidden', String(!isCurrent));
+    });
   }
-  requestAnimationFrame(tick);
+
+  function goTo(index: number) {
+    current = ((index % cards.length) + cards.length) % cards.length;
+    render();
+  }
+
+  function startTimer() {
+    clearInterval(timer);
+    if (reduceMotion() || cards.length <= 1) return; // reduced-motion visitors still have buttons + arrow keys
+    timer = setInterval(() => { if (!paused) goTo(current + 1); }, INTERVAL_MS);
+  }
+  startTimer();
+
+  el.querySelector('[data-next]')?.addEventListener('click', () => goTo(current + 1));
+  el.querySelector('[data-prev]')?.addEventListener('click', () => goTo(current - 1));
 
   el.addEventListener('touchstart', () => { paused = true; }, { passive: true });
   el.addEventListener('touchend', () => { paused = false; }, { passive: true });
@@ -99,6 +98,7 @@ document.querySelectorAll<HTMLElement>('[data-marquee]').forEach((el) => {
   el.addEventListener('mousedown', () => { paused = true; });
   window.addEventListener('mouseup', () => { paused = false; });
 
+  // Gated to devices that actually support hover — a touch tap leaves a "sticky" :hover with nothing to clear it.
   if (matchMedia('(hover: hover)').matches) {
     el.addEventListener('mouseenter', () => { paused = true; });
     el.addEventListener('mouseleave', () => { paused = false; });
@@ -106,14 +106,8 @@ document.querySelectorAll<HTMLElement>('[data-marquee]').forEach((el) => {
   el.addEventListener('focusin', () => { paused = true; });
   el.addEventListener('focusout', () => { paused = false; });
 
-  // Arrow-key navigation: the one way to move between cards on purpose (there's no drag this time), and the
-  // only way at all for a visitor with prefers-reduced-motion set, since autoplay is off for them above.
   el.addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const lw = loopWidth();
-    if (lw <= 0) return;
-    pos = wrap(pos + (e.key === 'ArrowRight' ? 80 : -80), lw);
-    render();
-    e.preventDefault();
+    if (e.key === 'ArrowLeft') { goTo(current - 1); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { goTo(current + 1); e.preventDefault(); }
   });
 });

@@ -182,28 +182,21 @@
 .metrics .metric b{display:block;font:800 40px/1 var(--font-display);color:var(--accent-500)}
 .metrics .metric span{display:block;margin-top:4px;font:500 16px/1.4 var(--font-body);color:var(--text-secondary)}
 @media(min-width:700px){.metrics .metric b{font-size:clamp(40px,6vw,48px)}}
-/* Testimonial carousel: back to auto-revolving per explicit request, after a plain native-scrolling rebuild
-   (no autoplay at all) STILL hit dead space past the last card on older iPhones specifically. Across this
-   component's whole history, every native-scroll variant (JS-driven scrollLeft, zero-JS overflow-x:auto, with
-   and without a mask, with and without a negative margin) eventually turned up a real-device-only bug; the one
-   mechanism that was NEVER reported broken is a plain CSS transform with no native scrolling involved at all —
-   so that's what this goes back to, now used on every platform instead of just desktop/Android, with no
-   iOS-specific branching anywhere. overflow:hidden, not overflow-x:auto: this does not scroll, full stop, so
-   there is no scroll container left for iOS to mismeasure, rubber-band into, or render invisible. See
-   src/scripts/motion.ts for the auto-advance + pause-while-held driver. */
-.tcarousel{overflow:hidden;padding:4px 0 16px}
-.tcarousel-track{display:flex;align-items:stretch;gap:16px;width:max-content}
-/* align-items:stretch (inherited from the flex row) is what makes every card match the tallest one — it only
-   works because .tcard itself has no explicit height; a shorter quote's card gets stretched to fill that height,
-   and its footer's margin-top:auto absorbs the extra space above the avatar row. */
-/* Sized in vw, not a flex-basis percentage: the track's own width is max-content (so the row never wraps), and a
-   percentage flex-basis would have nothing stable to resolve against in that case — the child and the container
-   would each be sizing off the other. vw sizes each card off the viewport instead, sidestepping that entirely.
-   Capped with min() so it hugs the content on a normal phone instead of stretching to fill nearly the whole
-   screen width per card. */
-.tcarousel-track .tcard{flex:0 0 min(78vw,320px);min-width:0}
-@media(min-width:700px){.tcarousel-track .tcard{flex:0 0 55vw}}
-@media(min-width:1024px){.tcarousel-track{gap:24px}.tcarousel-track .tcard{flex:0 0 400px}}
+/* Testimonial carousel: one card visible at a time, per explicit request, after the sliding-track design (auto-
+   revolving along a wide flex row, however it was driven — native scroll or a CSS transform) kept hitting real-
+   device bugs tied to some element being wider than its container. There is no wide track here at all now: every
+   card occupies the SAME grid cell (display:grid + grid-area:1/1 below) and only the current one is visible,
+   toggled by a class — the grid auto-sizes its row to the tallest card with no JS measurement needed. Nothing
+   in this design can be wider than .tcarousel itself, so there's nothing left to overflow. See
+   src/scripts/motion.ts for the auto-rotate + pause-while-held + prev/next driver. */
+.tcarousel{position:relative}
+.tcarousel-track{display:grid}
+.tcarousel-track .tcard{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity var(--dur-base) var(--ease)}
+.tcarousel-track .tcard.is-current{opacity:1;visibility:visible}
+.tcarousel-nav{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.tcarousel-btn{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid var(--border-control);background:var(--bg-elevated);color:var(--text-primary);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease)}
+.tcarousel-btn:hover{border-color:var(--accent-500);transform:translateY(-1px)}
+.tcarousel-btn:active{transform:translateY(0)}
 .tcard .sample{align-self:flex-start}
 /* Training modality cards: single column on mobile (a 2-up grid would make each row only as tall as its
    shortest neighbour, cramping the number/title before any card even opens on a narrow phone screen). Two

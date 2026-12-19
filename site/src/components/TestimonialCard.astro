@@ -2,12 +2,13 @@
 import Avatar from './ui/Avatar.astro';
 import type { Testimonial } from '../data/testimonials';
 // Name + society required, occupation optional (separator omitted when absent). Works with no photo (DS 6.1).
-// `hidden` marks the carousel's second, visual-only copy (the seamless-loop trick, see index.astro) as
-// aria-hidden, applied per-card so there's no wrapping element for a screen reader or layout to contend with.
-const { t, hidden = false } = Astro.props as { t: Testimonial; hidden?: boolean };
+// `index`, when given, marks this card as one of the carousel's stacked slides (see .tcarousel in layout.css
+// and the carousel driver in motion.ts) — which one is current is driven entirely by data-index + a CSS class,
+// not by which cards exist in the DOM, so there's no second, duplicated copy of the content this time.
+const { t, index } = Astro.props as { t: Testimonial; index?: number };
 const meta = [t.occupation, t.society].filter(Boolean).join(' · ');
 ---
-<article class="tcard" aria-hidden={hidden || undefined}>
+<article class:list={['tcard', index === 0 && 'is-current']} data-index={index} aria-hidden={index !== 0}>
   {t.sample && <span class="badge warn sample">Sample, not a real client</span>}
   <img src="/images/quote.svg" class="tcard-quote open" alt="" aria-hidden="true" />
   <blockquote>{t.quote}</blockquote>

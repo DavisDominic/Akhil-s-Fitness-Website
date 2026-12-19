@@ -199,16 +199,24 @@ const faq = [
   </section>
 
   <!-- PROOF: real, Akhil-approved submissions (via the Telegram review queue) plus his own hand-picked
-       baseline — see the frontmatter above. Auto-revolving, pauses while held — see motion.ts. Card list
-       rendered 2x (second copy aria-hidden) so the loop wraps with no visible seam. -->
+       baseline — see the frontmatter above. One card visible at a time (all stacked in the same grid cell via
+       CSS, toggled by data-index — no wide sliding track, no content duplication, no scrollable element at
+       all): deliberately the simplest possible design after this component's long history of real-device bugs,
+       every one of which traced back to some element being wider than its container. Auto-rotates, pauses while
+       held, plus explicit prev/next buttons — see motion.ts. -->
   <section class="section" aria-labelledby="proof-h">
     <div class="container">
       <div class="sec-head reveal"><h2 class="t-h2" id="proof-h">Real people. <span>Real progress.</span></h2></div>
-      <div class="tcarousel" data-marquee tabindex="0" role="region" aria-label="Client testimonials">
+      <div class="tcarousel" data-marquee tabindex="0" role="region" aria-label="Client testimonials" aria-roledescription="carousel">
         <div class="tcarousel-track">
-          {testimonials.map((t) => <TestimonialCard t={t} />)}
-          {testimonials.map((t) => <TestimonialCard t={t} hidden />)}
+          {testimonials.map((t, i) => <TestimonialCard t={t} index={i} />)}
         </div>
+        {testimonials.length > 1 && (
+          <div class="tcarousel-nav">
+            <button type="button" class="tcarousel-btn" data-prev aria-label="Previous testimonial"><Icon name="arrow-left" size="sm" /></button>
+            <button type="button" class="tcarousel-btn" data-next aria-label="Next testimonial"><Icon name="arrow-right" size="sm" /></button>
+          </div>
+        )}
       </div>
     </div>
   </section>
