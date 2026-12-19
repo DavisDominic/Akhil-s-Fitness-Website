@@ -189,10 +189,17 @@
    toggled by a class — the grid auto-sizes its row to the tallest card with no JS measurement needed. Nothing
    in this design can be wider than .tcarousel itself, so there's nothing left to overflow. See
    src/scripts/motion.ts for the auto-rotate + pause-while-held + prev/next driver. */
-.tcarousel{position:relative}
+/* overflow:hidden clips a card while it's mid-slide past the edge — plain visual clipping, not a scroll
+   container, so none of the native-scroll bugs this whole component ran into before apply here. */
+.tcarousel{position:relative;overflow:hidden}
 .tcarousel-track{display:grid}
-.tcarousel-track .tcard{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity var(--dur-base) var(--ease)}
-.tcarousel-track .tcard.is-current{opacity:1;visibility:visible}
+/* transform is driven by inline style from motion.ts, not a fixed CSS rule — which side a card slides in/out
+   from depends on whether the visitor pressed next or prev (or it auto-rotated forward), so there's no single
+   static "entering" position to declare here. pointer-events, not visibility, keeps a non-current card from
+   being clicked/focused: visibility:hidden would cut the slide-out transform off instantly instead of letting
+   it finish animating. */
+.tcarousel-track .tcard{grid-area:1/1;opacity:0;pointer-events:none;transform:translateX(0);transition:opacity var(--dur-base) var(--ease),transform var(--dur-base) var(--ease)}
+.tcarousel-track .tcard.is-current{opacity:1;pointer-events:auto;z-index:1}
 .tcarousel-nav{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
 .tcarousel-btn{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid var(--border-control);background:var(--bg-elevated);color:var(--text-primary);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease)}
 .tcarousel-btn:hover{border-color:var(--accent-500);transform:translateY(-1px)}

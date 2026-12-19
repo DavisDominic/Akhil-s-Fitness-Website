@@ -69,28 +69,44 @@ document.querySelectorAll<HTMLElement>('[data-marquee]').forEach((el) => {
   let paused = false;
   let timer: ReturnType<typeof setInterval> | undefined;
 
-  function render() {
+  // dir: +1 slides the incoming card in from the right (next), -1 from the left (prev), 0 is the initial
+  // no-animation state (unused here — the server already marks index 0 current — but kept for clarity/reuse).
+  function render(dir: 1 | -1 | 0) {
     cards.forEach((c, i) => {
-      const isCurrent = i === current;
-      c.classList.toggle('is-current', isCurrent);
-      c.setAttribute('aria-hidden', String(!isCurrent));
+      const willBeCurrent = i === current;
+      const wasCurrent = c.classList.contains('is-current');
+      if (willBeCurrent && !wasCurrent && dir !== 0) {
+        // Snap the incoming card off-screen on the correct side with no transition, THEN re-enable transitions
+        // and let it animate in from there — the standard "set start state, force layout, animate" sequence;
+        // without the forced reflow (reading offsetWidth) the browser can coalesce both style writes into one
+        // frame and skip the animation entirely.
+        c.style.transition = 'none';
+        c.style.transform = `translateX(${dir * 100}%)`;
+        void c.offsetWidth;
+        c.style.transition = '';
+      }
+      c.classList.toggle('is-current', willBeCurrent);
+      c.setAttribute('aria-hidden', String(!willBeCurrent));
+      if (willBeCurrent) c.style.transform = 'translateX(0)';
+      else if (wasCurrent && dir !== 0) c.style.transform = `translateX(${-dir * 100}%)`; // slide out the other way
+      else c.style.transform = '';
     });
   }
 
-  function goTo(index: number) {
+  function goTo(index: number, dir: 1 | -1) {
     current = ((index % cards.length) + cards.length) % cards.length;
-    render();
+    render(dir);
   }
 
   function startTimer() {
     clearInterval(timer);
     if (reduceMotion() || cards.length <= 1) return; // reduced-motion visitors still have buttons + arrow keys
-    timer = setInterval(() => { if (!paused) goTo(current + 1); }, INTERVAL_MS);
+    timer = setInterval(() => { if (!paused) goTo(current + 1, 1); }, INTERVAL_MS);
   }
   startTimer();
 
-  el.querySelector('[data-next]')?.addEventListener('click', () => goTo(current + 1));
-  el.querySelector('[data-prev]')?.addEventListener('click', () => goTo(current - 1));
+  el.querySelector('[data-next]')?.addEventListener('click', () => goTo(current + 1, 1));
+  el.querySelector('[data-prev]')?.addEventListener('click', () => goTo(current - 1, -1));
 
   el.addEventListener('touchstart', () => { paused = true; }, { passive: true });
   el.addEventListener('touchend', () => { paused = false; }, { passive: true });
@@ -107,7 +123,7 @@ document.querySelectorAll<HTMLElement>('[data-marquee]').forEach((el) => {
   el.addEventListener('focusout', () => { paused = false; });
 
   el.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft') { goTo(current - 1); e.preventDefault(); }
-    else if (e.key === 'ArrowRight') { goTo(current + 1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { goTo(current - 1, -1); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { goTo(current + 1, 1); e.preventDefault(); }
   });
 });
