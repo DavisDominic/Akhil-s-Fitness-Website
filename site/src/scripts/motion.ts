@@ -69,13 +69,14 @@ document.querySelectorAll<HTMLElement>('[data-marquee]').forEach((el) => {
   let paused = false;
   let timer: ReturnType<typeof setInterval> | undefined;
 
-  // Combined with a scale, not just a slide: the incoming card grows in from slightly smaller than full size
-  // (feels like it's "forming" into place, not just sliding past) while the outgoing one shrinks slightly as it
-  // goes — both are transform functions, so they animate together as one smooth interpolation, no separate
+  // Combined with a scale and a slight rotation, not just a slide: the incoming card grows in from slightly
+  // smaller than full size with a bit of tilt (feels like a physical card being tossed into place, not just
+  // sliding past flat) and un-rotates as it settles, while the outgoing one shrinks and tilts the other way as
+  // it goes — all transform functions, so they animate together as one smooth interpolation, no separate
   // transition needed. dir: +1 slides the incoming card in from the right (next), -1 from the left (prev), 0 is
   // the initial no-animation state (unused here — the server already marks index 0 current — kept for reuse).
-  const REST = 'translateX(0) scale(1)';
-  const offscreen = (dir: number) => `translateX(${dir * 100}%) scale(.82)`;
+  const REST = 'translateX(0) scale(1) rotate(0deg)';
+  const offscreen = (dir: number) => `translateX(${dir * 100}%) scale(.82) rotate(${dir * 8}deg)`;
   function render(dir: 1 | -1 | 0) {
     cards.forEach((c, i) => {
       const willBeCurrent = i === current;
