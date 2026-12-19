@@ -63,32 +63,37 @@ document.querySelectorAll<HTMLElement>('[data-marquee]').forEach((el) => {
   const cards = track ? [...track.querySelectorAll<HTMLElement>('.tcard')] : [];
   if (!track || cards.length === 0) return;
 
-  const INTERVAL_MS = 4500;
+  const INTERVAL_MS = 3000;
   let current = cards.findIndex((c) => c.classList.contains('is-current'));
   if (current < 0) current = 0;
   let paused = false;
   let timer: ReturnType<typeof setInterval> | undefined;
 
-  // dir: +1 slides the incoming card in from the right (next), -1 from the left (prev), 0 is the initial
-  // no-animation state (unused here — the server already marks index 0 current — but kept for clarity/reuse).
+  // Combined with a scale, not just a slide: the incoming card grows in from slightly smaller than full size
+  // (feels like it's "forming" into place, not just sliding past) while the outgoing one shrinks slightly as it
+  // goes — both are transform functions, so they animate together as one smooth interpolation, no separate
+  // transition needed. dir: +1 slides the incoming card in from the right (next), -1 from the left (prev), 0 is
+  // the initial no-animation state (unused here — the server already marks index 0 current — kept for reuse).
+  const REST = 'translateX(0) scale(1)';
+  const offscreen = (dir: number) => `translateX(${dir * 100}%) scale(.92)`;
   function render(dir: 1 | -1 | 0) {
     cards.forEach((c, i) => {
       const willBeCurrent = i === current;
       const wasCurrent = c.classList.contains('is-current');
       if (willBeCurrent && !wasCurrent && dir !== 0) {
-        // Snap the incoming card off-screen on the correct side with no transition, THEN re-enable transitions
+        // Snap the incoming card off-screen (and slightly shrunk) with no transition, THEN re-enable transitions
         // and let it animate in from there — the standard "set start state, force layout, animate" sequence;
         // without the forced reflow (reading offsetWidth) the browser can coalesce both style writes into one
         // frame and skip the animation entirely.
         c.style.transition = 'none';
-        c.style.transform = `translateX(${dir * 100}%)`;
+        c.style.transform = offscreen(dir);
         void c.offsetWidth;
         c.style.transition = '';
       }
       c.classList.toggle('is-current', willBeCurrent);
       c.setAttribute('aria-hidden', String(!willBeCurrent));
-      if (willBeCurrent) c.style.transform = 'translateX(0)';
-      else if (wasCurrent && dir !== 0) c.style.transform = `translateX(${-dir * 100}%)`; // slide out the other way
+      if (willBeCurrent) c.style.transform = REST;
+      else if (wasCurrent && dir !== 0) c.style.transform = offscreen(-dir); // slide out + shrink the other way
       else c.style.transform = '';
     });
   }

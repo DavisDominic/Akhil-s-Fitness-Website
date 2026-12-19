@@ -198,7 +198,11 @@
    static "entering" position to declare here. pointer-events, not visibility, keeps a non-current card from
    being clicked/focused: visibility:hidden would cut the slide-out transform off instantly instead of letting
    it finish animating. */
-.tcarousel-track .tcard{grid-area:1/1;opacity:0;pointer-events:none;transform:translateX(0);transition:opacity var(--dur-base) var(--ease),transform var(--dur-base) var(--ease)}
+/* Its own quicker, punchier transition rather than the shared --dur-base/--ease (tuned for small UI
+   micro-interactions, reads as too gentle for a full-card swipe): opacity fades in fast so the incoming card is
+   already visible almost immediately, while transform runs slightly longer with a sharp decelerate ("expo-out")
+   curve for a decisive, snappy whoosh into place rather than a lazy ease. */
+.tcarousel-track .tcard{grid-area:1/1;opacity:0;pointer-events:none;transform:translateX(0) scale(1);transition:opacity 150ms linear,transform 280ms cubic-bezier(.16,1,.3,1)}
 .tcarousel-track .tcard.is-current{opacity:1;pointer-events:auto;z-index:1}
 .tcarousel-nav{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
 .tcarousel-btn{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid var(--border-control);background:var(--bg-elevated);color:var(--text-primary);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease)}
