@@ -2,7 +2,12 @@
 .icon{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .icon.sm{width:20px;height:20px}
 /* buttons */
-.btn{--h:52px;min-height:var(--h);padding:0 22px;border-radius:var(--r-sm);border:1.5px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:10px;font:700 16px/1.1 var(--font-body);letter-spacing:-.005em;text-decoration:none;white-space:nowrap;transition:background var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease);background:none}
+/* No white-space:nowrap: a long label (e.g. connect.astro's "Message Akhil now to speed things up") couldn't
+   wrap on a narrow phone, forcing the button — and with it the whole layout, since overflow-x:hidden on html/
+   body clips rather than scrolls — wider than the viewport, cutting content off the edge entirely rather than
+   just making it scrollable. min-height (not a fixed height) already lets the button grow taller for wrapped
+   text with no other change needed; .icon's own flex:none keeps any icon fixed-size alongside it either way. */
+.btn{--h:52px;min-height:var(--h);padding:0 22px;border-radius:var(--r-sm);border:1.5px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:10px;font:700 16px/1.1 var(--font-body);letter-spacing:-.005em;text-decoration:none;transition:background var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease);background:none}
 .btn.sm{--h:44px;padding:0 16px;font-size:15px}.btn.lg{--h:60px;padding:0 28px}.btn.wide{width:100%}
 /* A small lift on hover, settling back down on press — layered on top of each variant's own color change below,
    not replacing it. Skipped for disabled/busy buttons (nothing to invite a click toward) and for icon-only FABs,
