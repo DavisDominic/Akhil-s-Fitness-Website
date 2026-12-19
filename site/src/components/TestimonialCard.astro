@@ -7,11 +7,16 @@ import type { Testimonial } from '../data/testimonials';
 // not by which cards exist in the DOM, so there's no second, duplicated copy of the content this time.
 const { t, index } = Astro.props as { t: Testimonial; index?: number };
 const meta = [t.occupation, t.society].filter(Boolean).join(' · ');
+// Split server-side into one <span> per word (not runtime JS text-splitting at animation time, which would mean
+// re-parsing/re-wrapping real user-submitted quote text on every replay) so the quote can reveal word by word
+// instead of fading in as one block. Stagger delay is capped at the 24th word so a long quote's reveal still
+// finishes in a reasonable, constant amount of time rather than growing with however long the quote is.
+const words = t.quote.split(' ');
 ---
 <article class:list={['tcard', index === 0 && 'is-current']} data-index={index} aria-hidden={index !== 0}>
   {t.sample && <span class="badge warn sample">Sample, not a real client</span>}
   <img src="/images/quote.svg" class="tcard-quote open" alt="" aria-hidden="true" />
-  <blockquote>{t.quote}</blockquote>
+  <blockquote>{words.map((word, i) => <>{i > 0 && ' '}<span class="word" style={`animation-delay:${Math.min(i, 24) * 10}ms`}>{word}</span></>)}</blockquote>
   <img src="/images/quote.svg" class="tcard-quote close" alt="" aria-hidden="true" />
   <footer>
     <Avatar name={t.name} src={t.photo} />
