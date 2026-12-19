@@ -37,6 +37,9 @@ const {
   bare = false,
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+// Link-preview image (WhatsApp, iMessage, Slack, etc.) — must be an absolute URL, not a relative path, for
+// og:image to work. Built once via scripts/build-og-image.cjs, not generated per-request.
+const ogImage = new URL('/images/og-cover.jpg', Astro.site);
 ---
 <!doctype html>
 <html lang="en">
@@ -49,6 +52,20 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     {noindex && <meta name="robots" content="noindex,nofollow" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Open Graph + Twitter Card: without og:image specifically, WhatsApp (and most other apps) show a
+         link preview with no image at all, just the title/description text. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
     <link rel="preload" href={barlow800} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={manrope400} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={manrope700} as="font" type="font/woff2" crossorigin />
