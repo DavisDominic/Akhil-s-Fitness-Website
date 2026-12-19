@@ -91,12 +91,16 @@ function init(form: HTMLFormElement) {
   async function send() {
     const v = validateTestimonial(read());
     if (!v.ok) { showErrors(v.errors); return; }
+    // Captured BEFORE setSending(true): that disables every input/textarea for the "Sending…" state, and a
+    // disabled field is excluded from FormData entirely per spec — building the FormData after disabling them
+    // silently produced an empty submission (every field missing), which the server correctly rejected as such.
+    const body = new FormData(form);
     setSending(true);
     status.innerHTML = '';
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 15000);
     try {
-      const res = await fetch('/api/testimonial', { method: 'POST', body: new FormData(form), signal: ctrl.signal });
+      const res = await fetch('/api/testimonial', { method: 'POST', body, signal: ctrl.signal });
       const json = await res.json().catch(() => null);
       if (res.ok && json?.ok) {
         form.hidden = true;
