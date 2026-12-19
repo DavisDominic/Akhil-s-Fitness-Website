@@ -199,13 +199,15 @@ const faq = [
   </section>
 
   <!-- PROOF: real, Akhil-approved submissions (via the Telegram review queue) plus his own hand-picked
-       baseline — see the frontmatter above. Plain native horizontal scroll, no autoplay (see layout.css). -->
+       baseline — see the frontmatter above. Auto-revolving, pauses while held — see motion.ts. Card list
+       rendered 2x (second copy aria-hidden) so the loop wraps with no visible seam. -->
   <section class="section" aria-labelledby="proof-h">
     <div class="container">
       <div class="sec-head reveal"><h2 class="t-h2" id="proof-h">Real people. <span>Real progress.</span></h2></div>
-      <div class="tcarousel" tabindex="0" role="region" aria-label="Client testimonials">
+      <div class="tcarousel" data-marquee tabindex="0" role="region" aria-label="Client testimonials">
         <div class="tcarousel-track">
           {testimonials.map((t) => <TestimonialCard t={t} />)}
+          {testimonials.map((t) => <TestimonialCard t={t} hidden />)}
         </div>
       </div>
     </div>

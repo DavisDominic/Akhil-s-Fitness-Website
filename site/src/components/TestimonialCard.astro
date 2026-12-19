@@ -2,10 +2,12 @@
 import Avatar from './ui/Avatar.astro';
 import type { Testimonial } from '../data/testimonials';
 // Name + society required, occupation optional (separator omitted when absent). Works with no photo (DS 6.1).
-const { t } = Astro.props as { t: Testimonial };
+// `hidden` marks the carousel's second, visual-only copy (the seamless-loop trick, see index.astro) as
+// aria-hidden, applied per-card so there's no wrapping element for a screen reader or layout to contend with.
+const { t, hidden = false } = Astro.props as { t: Testimonial; hidden?: boolean };
 const meta = [t.occupation, t.society].filter(Boolean).join(' · ');
 ---
-<article class="tcard">
+<article class="tcard" aria-hidden={hidden || undefined}>
   {t.sample && <span class="badge warn sample">Sample, not a real client</span>}
   <img src="/images/quote.svg" class="tcard-quote open" alt="" aria-hidden="true" />
   <blockquote>{t.quote}</blockquote>
