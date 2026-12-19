@@ -75,7 +75,7 @@ document.querySelectorAll<HTMLElement>('[data-marquee]').forEach((el) => {
   // transition needed. dir: +1 slides the incoming card in from the right (next), -1 from the left (prev), 0 is
   // the initial no-animation state (unused here — the server already marks index 0 current — kept for reuse).
   const REST = 'translateX(0) scale(1)';
-  const offscreen = (dir: number) => `translateX(${dir * 100}%) scale(.92)`;
+  const offscreen = (dir: number) => `translateX(${dir * 100}%) scale(.82)`;
   function render(dir: 1 | -1 | 0) {
     cards.forEach((c, i) => {
       const willBeCurrent = i === current;

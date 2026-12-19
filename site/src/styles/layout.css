@@ -204,6 +204,15 @@
    curve for a decisive, snappy whoosh into place rather than a lazy ease. */
 .tcarousel-track .tcard{grid-area:1/1;opacity:0;pointer-events:none;transform:translateX(0) scale(1);transition:opacity 150ms linear,transform 280ms cubic-bezier(.16,1,.3,1)}
 .tcarousel-track .tcard.is-current{opacity:1;pointer-events:auto;z-index:1}
+/* The card's own slide+scale is the big motion; this is a smaller, separate one layered on top — the quote and
+   footer rise and fade in on their own, slightly staggered, so the card doesn't just arrive but visibly
+   "fills in" once it's there. `both` fill-mode holds the from-state until the animation starts (no flash of
+   the fully-visible end state first) and the to-state after — needed since this is a fresh element each time,
+   not a transition between two states like the card's own slide. Re-plays every time because .is-current is
+   freshly added each switch, which restarts a CSS animation keyed off it. */
+@keyframes tcard-text-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.tcarousel-track .tcard.is-current blockquote{animation:tcard-text-in 380ms var(--ease) both}
+.tcarousel-track .tcard.is-current footer{animation:tcard-text-in 380ms var(--ease) both 90ms}
 .tcarousel-nav{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
 .tcarousel-btn{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid var(--border-control);background:var(--bg-elevated);color:var(--text-primary);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease)}
 .tcarousel-btn:hover{border-color:var(--accent-500);transform:translateY(-1px)}
